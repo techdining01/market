@@ -19,7 +19,7 @@ class Product(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["is_available", "updated_at"]
+        ordering = ["-updated_at"]
 
     def get_url(self):
         return reverse("product_detail", args=[self.category.slug, self.slug])
