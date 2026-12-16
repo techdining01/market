@@ -40,7 +40,14 @@ def add_to_cart(request, product_id):
         cart.save()
 
     try:
-        cart_item = CartItem.objects.get(product=product, cart=cart)
+        variation_list = []
+        existing_cart_item = CartItem.objects.filter(product=product, cart=cart).exists()
+        if existing_cart_item:
+            cart_item_variation = existing_cart_item.variation.all()
+            for item in cart_item_variation:
+                variation_list.append(item)
+                
+
         cart_item.quantity += 1
         if len(variation_list) > 0:
             for item in variation_list:
