@@ -42,11 +42,19 @@ class VariationManager(models.Manager):
 
 class Variation(models.Model):
     variation_category_choices = (
-        ("color", "Color",),
-        ("size", "Size", ),
+        (
+            "color",
+            "Color",
+        ),
+        (
+            "size",
+            "Size",
+        ),
     )
 
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='variation')
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="variation"
+    )
     variation_category = models.CharField(
         max_length=40, choices=variation_category_choices
     )
@@ -57,5 +65,4 @@ class Variation(models.Model):
     objects = VariationManager()
 
     def __str__(self):
-        return self.product.name
-
+        return f"{self.product.name} {self.variation_value}"

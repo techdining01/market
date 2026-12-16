@@ -38,7 +38,7 @@ def product_detail(request, category_slug, product_slug):
     except Exception:
         raise response.Http404
 
-    print(product)
+    
 
     context = {"product": product, "in_cart": in_cart}
     return render(request, "store/product_detail.html", context)

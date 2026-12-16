@@ -36,7 +36,11 @@
 							<div class="aside"><img src="{{cart_item.product.image.url}}" class="img-sm"></div>
 							<figcaption class="info">
 								<a href="#" class="title text-dark">{{cart_item.product.name}}</a>
-								<p class="small text-muted">Color: Blue  <br> Size: 44"</p>
+								{% if cart_item.product.variation %}
+									{% for item in cart_item.variation.all %}
+										<p class="small text-muted">{{ item.variation_category |capfirst}} : {{ item.variation_value |capfirst}} </p>
+									{% endfor %}
+								{% endif %}
 							</figcaption>
 						</figure>
 					</td>
