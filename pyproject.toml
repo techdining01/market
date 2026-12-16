@@ -1,0 +1,11 @@
+[project]
+name = "market"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1.4",
+    "pillow>=13.0.0",
+    "psycopg2-binary>=2.9.13",
+]
