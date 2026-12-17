@@ -130,10 +130,10 @@ def add_to_cart(request, product_id):
     return redirect('cart')
 
 
-def remove_from_cart(request, product_id, cart_id):
+def remove_from_cart(request, product_id, cart_item_id):
     cart = Cart.objects.get(cart_id=_cart_id(request))
     product = Product.objects.get(id=product_id)
-    cart_item = CartItem.objects.get(product=product, cart=cart, id=cart_id)
+    cart_item = CartItem.objects.get(product=product, cart=cart, id=cart_item_id)
 
     try:
         if cart_item.quantity > 1:
@@ -147,10 +147,10 @@ def remove_from_cart(request, product_id, cart_id):
     return redirect("cart")
 
 
-def remove_cart(request, product_id, cart_id):
+def remove_cart(request, product_id, cart_item_id):
     cart = get_object_or_404(Cart, cart_id=_cart_id(request))
     product = get_object_or_404(Product, id=product_id)
-    cart_item = get_object_or_404(CartItem, cart=cart, product=product, id=cart_id)
+    cart_item = get_object_or_404(CartItem, cart=cart, product=product, id=cart_item_id)
 
     cart_item.delete()
 
