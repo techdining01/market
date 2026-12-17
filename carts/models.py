@@ -1,5 +1,6 @@
 from django.db import models
 from store.models import Product, Variation
+from django.urls import reverse
 
 
 
@@ -20,6 +21,9 @@ class CartItem(models.Model):
 
     def sub_total(self):
         return self.product.price * self.quantity
+
+    def get_url(self):
+        return reverse('cart')
 
     def __str__(self):
         return self.product.name

@@ -11,7 +11,6 @@ class Product(models.Model):
     is_available = models.BooleanField(default=True)
     image = models.ImageField(upload_to="photo/media")
     stock = models.PositiveIntegerField()
-    # variation = models.ManyToManyField(to=Variation)
     category = models.ForeignKey(
         Category, on_delete=models.CASCADE, related_name="products"
     )
