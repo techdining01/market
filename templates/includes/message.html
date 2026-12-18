@@ -1,0 +1,10 @@
+<!-- message -->
+    {% if messages %}
+    <div id="django-messages">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}

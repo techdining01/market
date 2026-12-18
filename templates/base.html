@@ -69,4 +69,11 @@
 		{% endblock content%} 
 	{% include 'includes/footer.html' %}
   </body>
+    <script>
+        setTimeout(() => {
+            document.querySelectorAll('.alert').forEach(alert => {
+                new bootstrap.Alert(alert).close();
+            });
+          }, 3000);
+    </script>
 </html>

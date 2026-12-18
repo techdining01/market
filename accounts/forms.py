@@ -24,18 +24,21 @@ class RegistrationForm(forms.ModelForm):
         ]
         widgets = {
             "first_name": forms.TextInput(
-                attrs={"class": "form-control", 'required': 'required'},
+                attrs={"class": "form-control", "required": "required"},
             ),
             "last_name": forms.TextInput(
-                attrs={"class": "form-control", 'required': 'required'},
+                attrs={"class": "form-control", "required": "required"},
             ),
-            "email": forms.TextInput(
-                attrs={"class": "form-control", "type": "email", 'required': 'required'},
+            "email": forms.EmailInput(
+                attrs={
+                    "class": "form-control",
+                    "type": "email",
+                    "required": "required",
+                },
             ),
             "phone_number": forms.TextInput(
-                attrs={"class": "form-control", 'required': 'required'},
+                attrs={"class": "form-control", "required": "required"},
             ),
-           
         }
 
     def clean(self):
@@ -47,3 +50,16 @@ class RegistrationForm(forms.ModelForm):
             self.add_error("confirm_password", "Passwords do not match.")
 
         return cleaned_data
+
+
+class LoginForm(forms.ModelForm):
+    password = forms.CharField(
+        widget=forms.PasswordInput(
+            attrs={"class": "form-control", "required": "required"}
+        )
+    )
+
+    class Meta:
+        model = CustomUser
+        fields = ["email", "password"]
+        widgets = {"email": forms.EmailInput(attrs={"class": "form-control", "required": "required"})}
