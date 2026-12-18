@@ -77,7 +77,7 @@ class CustomUserManager(BaseUserManager):
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("is_active", True)
 
-        return self.create_user(email, username, password, extra_fields)
+        return self.create_user(email, username, password, **extra_fields)
 
 
 class CustomUser(AbstractUser):
@@ -95,6 +95,7 @@ class CustomUser(AbstractUser):
         "username",
         "first_name",
         "last_name",
+        'phone_number',
     ]
 
     class Meta:

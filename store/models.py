@@ -7,7 +7,7 @@ class Product(models.Model):
     name = models.CharField(max_length=50, unique=True)
     slug = models.SlugField(max_length=50, unique=True)
     description = models.TextField()
-    price = models.DecimalField(max_digits=10, decimal_places=2)
+    price = models.DecimalField(max_digits=10, decimal_places=2 )
     is_available = models.BooleanField(default=True)
     image = models.ImageField(upload_to="photo/media")
     stock = models.PositiveIntegerField()
