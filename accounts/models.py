@@ -87,6 +87,7 @@ class CustomUser(AbstractUser):
     last_name = models.CharField(max_length=50)
     phone_number = models.CharField(max_length=15, unique=True, blank=True, null=True)
     last_login = models.DateTimeField(auto_now=True, null=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
 
     objects = CustomUserManager()
 
@@ -95,11 +96,21 @@ class CustomUser(AbstractUser):
         "username",
         "first_name",
         "last_name",
-        'phone_number',
+        "phone_number",
     ]
 
     class Meta:
         ordering = ["email", "-last_login"]
+
+    def get_ip_address(self, request):
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(",")[0].strip()
+        else:
+            ip = request.META.get("REMOTE_ADDR")
+        self.ip_address = ip
+        self.save()
+        return self.ip_address
 
     def __str__(self):
         return self.email
@@ -108,6 +119,18 @@ class CustomUser(AbstractUser):
 class Login(models.Model):
     email = models.EmailField(max_length=100)
     password = models.CharField(max_length=100)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    def get_ip_address(self, request):
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(",")[0].strip()
+        else:
+            ip = request.META.get("REMOTE_ADDR")
+        self.ip_address = ip
+        self.save()
+        return self.ip_address
 
     def __str__(self):
-        return self.email
+        return f"Login by {self.email} from {self.ip_address} at {self.timestamp}"

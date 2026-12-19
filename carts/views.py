@@ -15,7 +15,7 @@ def _cart_id(request):
 
 def add_to_cart(request, product_id):
     # current_user = request.user
-    product = Product.objects.get(id=product_id) #get the product
+    product = Product.objects.get(id=product_id)  # get the product
     # # If the user is authenticated
     # if current_user.is_authenticated:
     #     product_variation = []
@@ -29,7 +29,6 @@ def add_to_cart(request, product_id):
     #                 product_variation.append(variation)
     #             except:
     #                 pass
-
 
     #     is_cart_item_exists = CartItem.objects.filter(product=product, user=current_user).exists()
     #     if is_cart_item_exists:
@@ -69,23 +68,27 @@ def add_to_cart(request, product_id):
     # # If the user is not authenticated
     # else:
     product_variation = []
-    if request.method == 'POST':
+    if request.method == "POST":
         for item in request.POST:
             key = item
             value = request.POST[key]
 
             try:
-                variation = Variation.objects.get(product=product, variation_category__iexact=key, variation_value__iexact=value)
+                variation = Variation.objects.get(
+                    product=product,
+                    variation_category__iexact=key,
+                    variation_value__iexact=value,
+                )
                 product_variation.append(variation)
             except Exception:
                 pass
 
     try:
-        cart = Cart.objects.get(cart_id=_cart_id(request)) # get the cart using the cart_id present in the session
+        cart = Cart.objects.get(
+            cart_id=_cart_id(request)
+        )  # get the cart using the cart_id present in the session
     except Cart.DoesNotExist:
-        cart = Cart.objects.create(
-            cart_id = _cart_id(request)
-        )
+        cart = Cart.objects.create(cart_id=_cart_id(request))
     cart.save()
 
     is_cart_item_exists = CartItem.objects.filter(product=product, cart=cart).exists()
@@ -119,15 +122,15 @@ def add_to_cart(request, product_id):
             item.save()
     else:
         cart_item = CartItem.objects.create(
-            product = product,
-            quantity = 1,
-            cart = cart,
+            product=product,
+            quantity=1,
+            cart=cart,
         )
         if len(product_variation) > 0:
             cart_item.variation.clear()
             cart_item.variation.add(*product_variation)
         cart_item.save()
-    return redirect('cart')
+    return redirect("cart")
 
 
 def remove_from_cart(request, product_id, cart_item_id):
@@ -158,7 +161,10 @@ def remove_cart(request, product_id, cart_item_id):
 
 
 def cart_page(request, total=0, quantity=0, cart_items=None):
-    cart = Cart.objects.get(cart_id=_cart_id(request))
+    if Cart.DoesNotExist:
+        cart = Cart.objects.create(cart_id=_cart_id(request))
+    else:
+        cart = Cart.objects.get(cart_id=_cart_id(request))
     try:
         cart_items = CartItem.objects.filter(cart=cart, is_active=True)
         for cart_item in cart_items:

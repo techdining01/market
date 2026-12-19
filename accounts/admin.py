@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import CustomUser
+from .models import CustomUser, Login
 from django.contrib.auth.admin import UserAdmin
 
 
@@ -12,20 +12,13 @@ class CustomUserAdmin(UserAdmin):
         "phone_number",
         "is_staff",
         "is_active",
-        
-    )
-
-    list_display_links = (
-        "username",
-        "email",
-        "first_name",
+        "ip_address",
     )
 
     list_filter = (
         "is_staff",
         "is_superuser",
         "is_active",
-        
     )
 
     fieldsets = (
@@ -43,8 +36,16 @@ class CustomUserAdmin(UserAdmin):
                 )
             },
         ),
-        
     )
 
 
+readonly_fields = ("last_login", "ip_address")
+
+
+class LoginAdmin(admin.ModelAdmin):
+    list_display = ("email", "ip_address", "timestamp")
+    readonly_fields = ("ip_address", "timestamp")
+
+
 admin.site.register(CustomUser, CustomUserAdmin)
+admin.site.register(Login, LoginAdmin)

@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect
-from .models import CustomUser
+from .models import CustomUser, Login
 from .forms import RegistrationForm, LoginForm
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
