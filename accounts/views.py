@@ -40,11 +40,12 @@ def login_user(request):
         if form.is_valid():
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
+          
             user = authenticate(request, email=email, password=password)
             if user is not None:
                 login(request, user)
                 messages.success(request, "Login successfully")
-                return redirect("store")
+                return redirect("/")
             else:
                 messages.error(request, "Check your credentials")
     else:
