@@ -2,6 +2,16 @@
 
 {% block content %}
 
+{% if request.GET.next == 'login' %}
+
+  <div class="container  text-center alert" style="width: 768px; height: 200px;">
+    <p>Activation link has been sent to your email [{{ request.GET.email }}]. if you have done so</p>
+    <br><br>
+    <p><a href="{% url 'login' %}" class="btn btn-success">Login</a></p>
+  </div>
+
+{% else %}
+
 <!-- ========================= SECTION CONTENT ========================= -->
 <section class="section-conten padding-y" style="min-height:74vh">
 {% include 'includes/message.html' %}
@@ -12,10 +22,10 @@
       <form action="{% url 'login' %}" method="POST">
             {% csrf_token %}
           <div class="form-group">
-			 {{ form.email }}
+			  {{ form.email }}
           </div> <!-- form-group// -->
           <div class="form-group">
-			{{ form.password }}
+			  {{ form.password }}
           </div> <!-- form-group// -->
           
           <div class="form-group">
@@ -36,5 +46,5 @@
 
 </section>
 
-
+{% endif %}
 {% endblock %}

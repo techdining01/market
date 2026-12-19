@@ -1,5 +1,5 @@
 from django import forms
-from .models import CustomUser
+from .models import CustomUser, Login
 
 
 class RegistrationForm(forms.ModelForm):
@@ -54,7 +54,7 @@ class RegistrationForm(forms.ModelForm):
 class LoginForm(forms.ModelForm):
    
     class Meta:
-        model = CustomUser
+        model = Login
         fields = ["email", "password"]
         widgets = {
             "email": forms.EmailInput(

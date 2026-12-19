@@ -88,7 +88,7 @@ class CustomUser(AbstractUser):
     phone_number = models.CharField(max_length=15, unique=True, blank=True, null=True)
     last_login = models.DateTimeField(auto_now=True, null=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
-
+    is_active = models.BooleanField(default=False)
     objects = CustomUserManager()
 
     USERNAME_FIELD = "email"
