@@ -1,15 +1,21 @@
 from django.shortcuts import render, redirect
-from .models import CustomUser, Login
+from .models import CustomUser
 from .forms import RegistrationForm, LoginForm
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
 
 # For Account Email Verification
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
-from django.core.mail import send_mail
+from django.conf import settings
 from django.urls import reverse
+
+# New imports for HTML templates
+from django.template.loader import render_to_string
+from django.utils.html import strip_tags
+from django.core.mail import EmailMultiAlternatives
 
 User = CustomUser
 
@@ -43,50 +49,38 @@ def register(request):
                 reverse("activate", kwargs={"uidb64": uid, "token": token})
             )
 
-            # Send the verification email
-            send_mail(
-                subject="Activate your account",
-                message=f"Hi {user.username},\n\nClick the link below to verify your email:\n{activation_link}",
-                from_email="logiclanesolutions@gmail.com",
-                recipient_list=[user.email],
-                fail_silently=False,
+            # 1. Render HTML content from your template
+            html_content = render_to_string(
+                "accounts/account_activation.html",
+                {
+                    "user": user,
+                    "activation_link": activation_link,
+                },
             )
 
+            # 2. Create a plain-text fallback by stripping HTML tags
+            text_content = strip_tags(html_content)
+
+            # 3. Build and Send the verification email
+
+            email = EmailMultiAlternatives(
+                subject="Activate your account",
+                body=text_content,  # Plain text version
+                from_email="noreply@yourdomain.com",
+                to=[user.email],
+            )
+            email.attach_alternative(html_content, "text/html")  # Attach HTML version
+            email.send(fail_silently=False)         
             messages.success(
                 request, "Registration was successful, Account needs to be activated"
             )
-            return redirect("/accounts/login/?next=login&email=" +email)
+            return redirect("/accounts/login/?verify=login&email=" + email)
         else:
             messages.error(request, "Registration not completed")
     else:
         form = RegistrationForm()
 
     return render(request, "accounts/register.html", {"form": form})
-
-
-def login_user(request):
-    if request.method == "POST":
-        form = LoginForm(request.POST)
-        if form.is_valid():
-            email = form.cleaned_data["email"]
-            password = form.cleaned_data["password"]
-            print(email, password)
-            user = authenticate(request, email=email, password=password)
-            if user:
-                login(request, user)
-                messages.success(request, "Login successfully")
-                return redirect("/")
-            else:
-                messages.error(request, "Check your credentials")
-    else:
-        form = LoginForm()
-
-    return render(request, "accounts/login.html", {"form": form})
-
-
-def logout(request):
-    # logout()
-    return render(request, "accounts/logout.html")
 
 
 
@@ -104,3 +98,35 @@ def activate(request, uidb64, token):
         return redirect("login")
     else:
         return redirect("register")
+
+    
+def login_user(request):
+    if request.method == "POST":
+        form = LoginForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data["email"]
+            password = form.cleaned_data["password"]
+            print(email, password)
+            user = authenticate(request, email=email, password=password)
+            if user:
+                login(request, user)
+                messages.success(request, "Login successfully")
+                return redirect("dashboard")
+            else:
+                messages.error(request, "Check your credentials")
+    else:
+        form = LoginForm()
+
+    return render(request, "accounts/login.html", {"form": form})
+
+
+@login_required(login_url='login')
+def logout_user(request):
+    logout(request)
+    return redirect("login")
+
+
+@login_required(login_url='login')
+def dashboard(request):
+    print(request.user)
+    return render(request, 'accounts/dashboard.html')

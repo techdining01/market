@@ -2,20 +2,25 @@
 
 {% block content %}
 
-{% if request.GET.next == 'login' %}
+  {% include 'includes/message.html' %}
 
-  <div class="container  text-center alert" style="width: 768px; height: 200px;">
-    <p>Activation link has been sent to your email [{{ request.GET.email }}]. if you have done so</p>
-    <br><br>
-    <p><a href="{% url 'login' %}" class="btn btn-success">Login</a></p>
+<!-- ========================= SECTION CONTENT ========================= -->
+
+<section class="section-conten padding-y" style="min-height:74vh">
+  
+  {% if request.GET.verify == 'login' %}
+
+	<div class="card text-center mx-auto" style="max-width: 380px; margin-top:20px; margin-bottom:20px;">
+    <p class='mt-4'>Activation link has been sent to your email <a href="mailto:{{ request.GET.email }}" target="_blank">[{{ request.GET.email }}]</a>. if you have done so</p>
+    <br>
+    <p class='mb-4 text-center'><a href="{% url 'login' %}" class="btn btn-success">Login</a></p>
   </div>
 
-{% else %}
+  {% else %}
 
 <!-- ========================= SECTION CONTENT ========================= -->
 <section class="section-conten padding-y" style="min-height:74vh">
-{% include 'includes/message.html' %}
-<!-- ============================ COMPONENT LOGIN   ================================= -->
+  <!-- ============================ COMPONENT LOGIN   ================================= -->
 	<div class="card mx-auto" style="max-width: 380px; margin-top:20px;">
       <div class="card-body">
       <h4 class="card-title mb-4">Sign in</h4>
