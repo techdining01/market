@@ -1,5 +1,5 @@
 from django import forms
-from .models import CustomUser, Login
+from .models import CustomUser, Login, PasswordReset
 
 
 class RegistrationForm(forms.ModelForm):
@@ -52,7 +52,6 @@ class RegistrationForm(forms.ModelForm):
         return cleaned_data
 
 class LoginForm(forms.ModelForm):
-   
     class Meta:
         model = Login
         fields = ["email", "password"]
@@ -66,5 +65,20 @@ class LoginForm(forms.ModelForm):
             ),
             "password": forms.PasswordInput(
                 attrs={"class": "form-control", "required": "required"}
+            ),
+        }
+
+
+class PasswordResetForm(forms.ModelForm):
+    class Meta:
+        model = PasswordReset
+        fields = ["email", ]
+        widgets = {
+            "email": forms.EmailInput(
+                attrs={
+                    "class": "form-control",
+                    "type": "email",
+                    "required": "required",
+                },
             ),
         }

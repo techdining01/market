@@ -134,3 +134,10 @@ class Login(models.Model):
 
     def __str__(self):
         return f"Login by {self.email} from {self.ip_address} at {self.timestamp}"
+
+
+class PasswordReset(models.Model):
+    email = models.EmailField(max_length=50)
+
+    def __str__(self):
+        return self.email

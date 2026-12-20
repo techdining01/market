@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect
 from .models import CustomUser
-from .forms import RegistrationForm, LoginForm
+from .forms import RegistrationForm, LoginForm, PasswordResetForm
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -18,6 +18,7 @@ from django.utils.html import strip_tags
 from django.core.mail import EmailMultiAlternatives
 
 User = CustomUser
+
 
 def register(request):
     if request.method == "POST":
@@ -39,7 +40,6 @@ def register(request):
                 phone_number=form.cleaned_data["phone_number"],
             )
 
-          
             # Generate unique token and encoded user ID
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
@@ -69,7 +69,7 @@ def register(request):
                 to=[user.email],
             )
             email.attach_alternative(html_content, "text/html")  # Attach HTML version
-            email.send(fail_silently=False)         
+            email.send(fail_silently=False)
             messages.success(
                 request, "Registration was successful, Account needs to be activated"
             )
@@ -82,12 +82,11 @@ def register(request):
     return render(request, "accounts/register.html", {"form": form})
 
 
-
 def activate(request, uidb64, token):
     try:
         uid = force_str(urlsafe_base64_decode(uidb64))
         user = User.objects.get(pk=uid)
-    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+    except (TypeError, ValueError, OverflowError, user.DoesNotExist):
         user = None
 
     # Check if the user exists and the token is valid
@@ -98,7 +97,7 @@ def activate(request, uidb64, token):
     else:
         return redirect("register")
 
-    
+
 def login_user(request):
     if request.method == "POST":
         form = LoginForm(request.POST)
@@ -119,17 +118,65 @@ def login_user(request):
     return render(request, "accounts/login.html", {"form": form})
 
 
-@login_required(login_url='login')
+@login_required(login_url="login")
 def logout_user(request):
     print(request.__dict__)
     logout(request)
     return redirect("login")
 
 
-@login_required(login_url='login')
+@login_required(login_url="login")
 def dashboard(request):
     print(request.user)
-    return render(request, 'accounts/dashboard.html')
+    return render(request, "accounts/dashboard.html")
 
 
+def forgot_password(request):
+    if request.method == "POST":
+        email = request.POST["email"]
+        user_email = User.objects.filter(email=email).exists()
+        if user_email:
+            user = User.objects.get(email=user_email)
 
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+
+            reset_link = request.build_absolute_uri(
+                reverse("activate", kwargs={"uidb64": uid, "token": token})
+            )
+
+            html_content = render_to_string(
+                "accounts/forgot_password.html",
+                {
+                    "user": user,
+                    "reset_link": reset_link,
+                },
+            )
+
+            text_content = strip_tags("html_content")
+
+            email = EmailMultiAlternatives(
+                subject="Reset your password",
+                body=text_content,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=[user.email, "amooade12@gmail.com"],
+            )
+
+            email.attach_alternative(html_content, text_content)
+            email.send(fail_silently=False)
+
+            messages.success(request, "Almost done, check your mail")
+            return redirect("login")
+        else:
+            messages.danger(
+                request,
+                "Something went wrong, can not process mail this time, please try again later ",
+            )
+            return redirect("forgot_password")
+    else:
+        form = PasswordResetForm()
+    return render(
+        request,
+        "accounts/password_reset_confirm.html",
+        {"form": form},
+    )
