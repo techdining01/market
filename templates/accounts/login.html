@@ -8,10 +8,10 @@
 
 <section class="section-conten padding-y" style="min-height:74vh">
   
-  {% if request.GET.verify == 'login' %}
+  {% if request.GET.keyword == 'verify' %}
 
 	<div class="card text-center mx-auto" style="max-width: 380px; margin-top:20px; margin-bottom:20px;">
-    <p class='mt-4'>Activation link has been sent to your email <a href="mailto:{{ request.GET.email }}" target="_blank">[{{ request.GET.email }}]</a>. if you have done so</p>
+    <p class='mt-4'>Activation link has been sent to your email <a href="{{ request.GET.email }}">[{{ request.GET.email }}]</a>. if you have done so</p>
     <br>
     <p class='mb-4 text-center'><a href="{% url 'login' %}" class="btn btn-success">Login</a></p>
   </div>

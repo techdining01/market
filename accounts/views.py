@@ -39,7 +39,7 @@ def register(request):
                 phone_number=form.cleaned_data["phone_number"],
             )
 
-            
+          
             # Generate unique token and encoded user ID
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
@@ -62,11 +62,10 @@ def register(request):
             text_content = strip_tags(html_content)
 
             # 3. Build and Send the verification email
-
             email = EmailMultiAlternatives(
                 subject="Activate your account",
                 body=text_content,  # Plain text version
-                from_email="noreply@yourdomain.com",
+                from_email="settings.DEFAULT_FROM_EMAIL",
                 to=[user.email],
             )
             email.attach_alternative(html_content, "text/html")  # Attach HTML version
@@ -74,7 +73,7 @@ def register(request):
             messages.success(
                 request, "Registration was successful, Account needs to be activated"
             )
-            return redirect("/accounts/login/?verify=login&email=" + email)
+            return redirect("/accounts/login/?keyword=verify&email=" + user.email)
         else:
             messages.error(request, "Registration not completed")
     else:
@@ -122,6 +121,7 @@ def login_user(request):
 
 @login_required(login_url='login')
 def logout_user(request):
+    print(request.__dict__)
     logout(request)
     return redirect("login")
 
@@ -130,3 +130,6 @@ def logout_user(request):
 def dashboard(request):
     print(request.user)
     return render(request, 'accounts/dashboard.html')
+
+
+
