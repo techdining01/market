@@ -84,9 +84,9 @@ def register(request):
 
 def activate(request, uidb64, token):
     try:
-        uid = force_str(urlsafe_base64_decode(uidb64))
+        uid = force_str(urlsafe_base64_decode(uidb64).decode())
         user = User.objects.get(pk=uid)
-    except (TypeError, ValueError, OverflowError, user.DoesNotExist):
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
         user = None
 
     # Check if the user exists and the token is valid
@@ -104,7 +104,6 @@ def login_user(request):
         if form.is_valid():
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
-            print(email, password)
             user = authenticate(request, email=email, password=password)
             if user:
                 login(request, user)
@@ -120,7 +119,6 @@ def login_user(request):
 
 @login_required(login_url="login")
 def logout_user(request):
-    print(request.__dict__)
     logout(request)
     return redirect("login")
 
@@ -131,22 +129,21 @@ def dashboard(request):
     return render(request, "accounts/dashboard.html")
 
 
-def forgot_password(request):
+def forget_password_form(request):
     if request.method == "POST":
         email = request.POST["email"]
         user_email = User.objects.filter(email=email).exists()
         if user_email:
-            user = User.objects.get(email=user_email)
-
+            user = User.objects.get(email=email)
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
 
             reset_link = request.build_absolute_uri(
-                reverse("activate", kwargs={"uidb64": uid, "token": token})
+                reverse("password_reset_validation", kwargs={"uidb64": uid, "token": token})
             )
 
             html_content = render_to_string(
-                "accounts/forgot_password.html",
+                "accounts/password_reset_email.html",
                 {
                     "user": user,
                     "reset_link": reset_link,
@@ -159,24 +156,69 @@ def forgot_password(request):
                 subject="Reset your password",
                 body=text_content,
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                to=[user.email, "amooade12@gmail.com"],
+                to=[user.email],
             )
 
-            email.attach_alternative(html_content, text_content)
+            email.attach_alternative(html_content, "text/html")
             email.send(fail_silently=False)
 
             messages.success(request, "Almost done, check your mail")
-            return redirect("login")
+            return redirect('login')
         else:
             messages.danger(
                 request,
                 "Something went wrong, can not process mail this time, please try again later ",
             )
-            return redirect("forgot_password")
+            return redirect("forget_password_form")
     else:
         form = PasswordResetForm()
     return render(
         request,
-        "accounts/password_reset_confirm.html",
+        "accounts/forget_password_form.html",
         {"form": form},
     )
+
+
+def password_reset_done(request):   
+    return render(request, 'accounts/password_reset_done.html')
+
+
+def change_password_form(request):
+    if request.method == 'POST':
+        new_password = request.POST['new_password']
+        confirm_password = request.POST['confirm_password']
+
+        if new_password == confirm_password:
+            uid = request.session['uid']   
+            user = User.objects.get(pk=uid)
+            user.set_password(new_password)
+            user.save()
+            messages.success(request, "Your password has been reset")
+            return redirect('login')
+        else:
+            messages.info(request, "Your password didn't match")
+            return redirect('login')
+
+    return render(request, "accounts/change_password_form.html")
+
+
+
+def password_reset_validation(request, uidb64, token):
+
+    try:
+        uid = urlsafe_base64_decode(uidb64).decode()
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DOESNOTEXISTS):
+        user = None
+
+    # Check if the user exists and the token is valid
+    if user is not None and default_token_generator.check_token(user, token):
+        request.session['uid'] = uid
+        messages.info(request, "Please reset your password")
+        return redirect("change_password_form")
+    else:
+        messages.danger(request, "The link has expired")
+        return redirect("forget_password_form")
+
+
+
