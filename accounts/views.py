@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect
-from .models import CustomUser
+from .models import CustomUser, LoginLog
 from .forms import RegistrationForm, LoginForm, PasswordResetForm
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -15,9 +15,19 @@ from django.urls import reverse
 # New imports for HTML templates
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
+from django.utils import timezone
 from django.core.mail import EmailMultiAlternatives
 
 User = CustomUser
+
+
+def get_client_ip(request):
+    x_forwarded_for = request.META.get("X_FORWARDED_FOR")
+    if x_forwarded_for:
+        ip = x_forwarded_for.split(",")[0].strip()
+    else:
+        ip = request.META.get("REMOTE_ADDR")
+    return ip
 
 
 def register(request):
@@ -38,6 +48,7 @@ def register(request):
                 first_name=form.cleaned_data["first_name"],
                 last_name=form.cleaned_data["last_name"],
                 phone_number=form.cleaned_data["phone_number"],
+                ip_address=get_client_ip(request),
             )
 
             # Generate unique token and encoded user ID
@@ -99,22 +110,80 @@ def activate(request, uidb64, token):
 
 
 def login_user(request):
+    MAX_ATTEMPT = 3
+
     if request.method == "POST":
         form = LoginForm(request.POST)
         if form.is_valid():
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
+            ip = get_client_ip(request=request)
+
+            try:
+                existing_user = CustomUser.objects.get(email=email)
+            except CustomUser.DoesNotExist:
+                existing_user = None
+
+            if existing_user and existing_user.is_locked_up():
+                messages.error(
+                    request,
+                    "Your account has been locked for 2 minutes due to multiple failed login attempts.",
+                )
+                return redirect("login")
+
+            if (
+                existing_user
+                and existing_user.locked_up_time is not None
+                and existing_user.locked_up_time <= timezone.now()
+            ):
+                existing_user.unlock()
+
             user = authenticate(request, email=email, password=password)
             if user:
                 login(request, user)
+                LoginLog.objects.create(
+                    user=user,
+                    email=email,
+                    ip_address=ip,
+                    success=True,
+                )
+                if user.failed_attempts or user.locked_up_time:
+                    user.unlock()
                 messages.success(request, "Login successfully")
                 return redirect("dashboard")
-            else:
-                messages.error(request, "Check your credentials")
+
+            if existing_user:
+                LoginLog.objects.create(
+                    user=existing_user,
+                    email=email,
+                    ip_address=ip,
+                    success=False,
+                )
+                existing_user.failed_attempts += 1
+                existing_user.save(update_fields=["failed_attempts"])
+
+                if existing_user.failed_attempts >= MAX_ATTEMPT:
+                    existing_user.locked_up()
+                    messages.error(
+                        request,
+                        "Your account has been locked for 2 minutes due to multiple failed login attempts.",
+                    )
+
+            messages.error(request, "Check your credentials")
+            return redirect("login")
     else:
         form = LoginForm()
 
     return render(request, "accounts/login.html", {"form": form})
+
+
+def account_deactivate(request, email=None, success=False, attempt=1):
+    max_attempt = 3
+    user = User.objects.get(email=email)
+    LoginLog.update_or_create(user=user, email=email, success=success, attempt=attempt)
+    if LoginLog.attempt == max_attempt:
+        user.is_active = False
+    return user
 
 
 @login_required(login_url="login")
@@ -139,7 +208,9 @@ def forget_password_form(request):
             token = default_token_generator.make_token(user)
 
             reset_link = request.build_absolute_uri(
-                reverse("password_reset_validation", kwargs={"uidb64": uid, "token": token})
+                reverse(
+                    "password_reset_validation", kwargs={"uidb64": uid, "token": token}
+                )
             )
 
             html_content = render_to_string(
@@ -163,9 +234,9 @@ def forget_password_form(request):
             email.send(fail_silently=False)
 
             messages.success(request, "Almost done, check your mail")
-            return redirect('login')
+            return redirect("login")
         else:
-            messages.danger(
+            messages.error(
                 request,
                 "Something went wrong, can not process mail this time, please try again later ",
             )
@@ -179,28 +250,27 @@ def forget_password_form(request):
     )
 
 
-def password_reset_done(request):   
-    return render(request, 'accounts/password_reset_done.html')
+def password_reset_done(request):
+    return render(request, "accounts/password_reset_done.html")
 
 
 def change_password_form(request):
-    if request.method == 'POST':
-        new_password = request.POST['new_password']
-        confirm_password = request.POST['confirm_password']
+    if request.method == "POST":
+        new_password = request.POST["new_password"]
+        confirm_password = request.POST["confirm_password"]
 
         if new_password == confirm_password:
-            uid = request.session['uid']   
+            uid = request.session["uid"]
             user = User.objects.get(pk=uid)
             user.set_password(new_password)
             user.save()
             messages.success(request, "Your password has been reset")
-            return redirect('login')
+            return redirect("login")
         else:
             messages.info(request, "Your password didn't match")
-            return redirect('login')
+            return redirect("login")
 
     return render(request, "accounts/change_password_form.html")
-
 
 
 def password_reset_validation(request, uidb64, token):
@@ -213,12 +283,9 @@ def password_reset_validation(request, uidb64, token):
 
     # Check if the user exists and the token is valid
     if user is not None and default_token_generator.check_token(user, token):
-        request.session['uid'] = uid
+        request.session["uid"] = uid
         messages.info(request, "Please reset your password")
         return redirect("change_password_form")
     else:
-        messages.danger(request, "The link has expired")
+        messages.error(request, "The link has expired")
         return redirect("forget_password_form")
-
-
-
