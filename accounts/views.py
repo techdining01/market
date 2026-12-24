@@ -18,6 +18,11 @@ from django.utils.html import strip_tags
 from django.utils import timezone
 from django.core.mail import EmailMultiAlternatives
 
+# Cart related
+from carts.models import Cart, CartItem
+from carts.views import _cart_id
+
+
 User = CustomUser
 
 
@@ -111,7 +116,6 @@ def activate(request, uidb64, token):
 
 def login_user(request):
     MAX_ATTEMPT = 3
-
     if request.method == "POST":
         form = LoginForm(request.POST)
         if form.is_valid():
@@ -139,16 +143,30 @@ def login_user(request):
                 existing_user.unlock()
 
             user = authenticate(request, email=email, password=password)
-            if user:
+
+            if user is not None:
+                
+                try:
+                    cart = Cart.objects.get(cart_id=_cart_id(request))
+                    is_cart_item_exists = CartItem.objects.filter(cart=cart).exists()
+                    if is_cart_item_exists:
+                        cart_item = CartItem.objects.filter(cart=cart)
+                        for item in cart_item:
+                            item.user = user
+                            item.save()
+                except Exception:
+                    pass
+
                 login(request, user)
+
+                if user.failed_attempts or user.locked_up_time:
+                    user.unlock()
                 LoginLog.objects.create(
                     user=user,
                     email=email,
                     ip_address=ip,
                     success=True,
                 )
-                if user.failed_attempts or user.locked_up_time:
-                    user.unlock()
                 messages.success(request, "Login successfully")
                 return redirect("dashboard")
 
@@ -169,21 +187,13 @@ def login_user(request):
                         "Your account has been locked for 2 minutes due to multiple failed login attempts.",
                     )
 
-            messages.error(request, "Check your credentials")
-            return redirect("login")
+                messages.error(request, "Check your credentials")
+                return redirect("login")
     else:
         form = LoginForm()
 
     return render(request, "accounts/login.html", {"form": form})
 
-
-def account_deactivate(request, email=None, success=False, attempt=1):
-    max_attempt = 3
-    user = User.objects.get(email=email)
-    LoginLog.update_or_create(user=user, email=email, success=success, attempt=attempt)
-    if LoginLog.attempt == max_attempt:
-        user.is_active = False
-    return user
 
 
 @login_required(login_url="login")

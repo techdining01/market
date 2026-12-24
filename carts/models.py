@@ -1,7 +1,7 @@
 from django.db import models
 from store.models import Product, Variation
 from django.urls import reverse
-
+from accounts.models import CustomUser
 
 
 class Cart(models.Model):
@@ -13,7 +13,8 @@ class Cart(models.Model):
 
 
 class CartItem(models.Model):
-    cart = models.ForeignKey(Cart, on_delete=models.CASCADE)
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, null=True)
+    cart = models.ForeignKey(Cart, on_delete=models.CASCADE, null=True)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField()
     variation = models.ManyToManyField(to=Variation, blank=True)
