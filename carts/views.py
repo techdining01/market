@@ -3,6 +3,8 @@ from store.models import Product, Variation
 from .models import Cart, CartItem
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from orders.forms import OrderForm
 
 # Create your views here.
 from django.http import HttpResponse
@@ -215,6 +217,9 @@ def checkout(request, total=0, quantity=0, cart_items=None):
         grand_total = 0
         if request.user.is_authenticated:
             cart_items = CartItem.objects.filter(user=request.user, is_active=True)
+            if cart_items.count() <= 0:
+                messages.info(request, 'You must have atleast one product added to cart')
+                return redirect('store')
         else:
             cart = Cart.objects.get(cart_id=_cart_id(request))
             cart_items = CartItem.objects.filter(cart=cart, is_active=True)
@@ -226,38 +231,25 @@ def checkout(request, total=0, quantity=0, cart_items=None):
     except ObjectDoesNotExist:
         pass  # just ignore
 
+
+    if request.method == "POST":
+        form = OrderForm(request.POST)
+        email = form.clean_data(request.POST["email"])
+        if form.is_valid():
+            form.email = email
+            cnt = form.save()
+
+    else:
+        form = OrderForm()
+
     context = {
         "total": total,
         "quantity": quantity,
         "cart_items": cart_items,
         "tax": tax,
         "grand_total": grand_total,
+        "form": form,
     }
     return render(request, "store/checkout.html", context)
 
 
-def place_order(request, total=0, quantity=0, cart_items=None):
-    try:
-        tax = 0
-        grand_total = 0
-        if request.user.is_authenticated:
-            cart_items = CartItem.objects.filter(user=request.user, is_active=True)
-        else:
-            cart = Cart.objects.get(cart_id=_cart_id(request))
-            cart_items = CartItem.objects.filter(cart=cart, is_active=True)
-        for cart_item in cart_items:
-            total += cart_item.product.price * cart_item.quantity
-            quantity += cart_item.quantity
-        tax = (2 * total) / 100
-        grand_total = total + tax
-    except ObjectDoesNotExist:
-        pass  # just ignore
-
-    context = {
-        "total": total,
-        "quantity": quantity,
-        "cart_items": cart_items,
-        "tax": tax,
-        "grand_total": grand_total,
-    }
-    return render(request, "store/place_order.html", context)

@@ -4,16 +4,19 @@
 
 {% block content %}
 
+<section class="section-pagetop bg">
+	{% include 'includes/message.html' %}
+</section>
 <!-- ========================= SECTION PAGETOP ========================= -->
 <section class="section-pagetop bg">
-<div class="container">
-	{% if 'keyword' in request.GET %}
-	<h2 class="title-page">Search Result</h2>
-	{% else %}
-	<h2 class="title-page">Our Store</h2>
-	{% endif %}
-	
-</div> <!-- container //  -->
+	<div class="container">
+		{% if 'keyword' in request.GET %}
+		<h2 class="title-page">Search Result</h2>
+		{% else %}
+		<h2 class="title-page">Our Store</h2>
+		{% endif %}
+		
+	</div> <!-- container //  -->
 </section>
 <!-- ========================= SECTION INTRO END// ========================= -->
 
