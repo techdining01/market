@@ -7,6 +7,17 @@ class PaymentAdmin(admin.ModelAdmin):
     list_display = ["user", "payment_id", "payment_method", "amount_paid"]
     list_filter = ["user", "payment_id", "payment_method", "amount_paid"]
 
+class OrderProductInline(admin.TabularInline):
+    model = OrderProduct
+    readonly_fields = (
+        "payment",
+        "user",
+        "product",
+        "quantity",
+        "product_price",
+        "ordered",
+    )
+    extra = 0
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
@@ -38,4 +49,19 @@ class OrderAdmin(admin.ModelAdmin):
         "phone",
         "order_number",
         "is_ordered",
+        "status",
     ]
+    search_fields = [
+        "order_number",
+        "first_name",
+        "last_name",
+        "phone",
+        "email",
+    ]
+    list_per_page = 20
+    inlines = [OrderProductInline]
+
+
+
+
+
